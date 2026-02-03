@@ -8,6 +8,7 @@
         "phenogram/framework": "*",
         "shanginn/openai-sdk": "^1.4",
         "spiral/roadrunner-cli": "^2.7",
+        "symfony/serializer": "^7.4",
         "symfony/var-dumper": "^8.0",
         "temporal/sdk": "^2.16",
         "vlucas/phpdotenv": "^5.6"

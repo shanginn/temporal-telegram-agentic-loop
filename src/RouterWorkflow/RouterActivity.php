@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\RouterWorkflow;
 
+use App\Telegram\Update;
 use Carbon\CarbonInterval;
+use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
 use Temporal\Activity\ActivityInterface;
 use Temporal\Activity\ActivityMethod;
 use Temporal\Activity\ActivityOptions;
@@ -34,5 +36,14 @@ class RouterActivity
         echo $string;
 
         return $string;
+    }
+
+    public function processUpdate(Update $update): string
+    {
+        $updateString = var_export($update, true);
+
+        echo $updateString;
+
+        return $updateString;
     }
 }

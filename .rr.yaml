@@ -2,13 +2,6 @@ version: '3'
 rpc:
   listen: tcp://127.0.0.1:6001
 
-service:
-  watcher:
-    command: watchexec -n -p -- rr reset
-    service_name_in_log: true
-    exec_timeout: 0s
-    timeout_stop_sec: 0
-
 server:
   command: "php src/worker.php"
   env:

@@ -6,6 +6,7 @@ namespace App\RouterWorkflow;
 
 use Carbon\CarbonInterval;
 use Generator;
+use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
 use Temporal\Activity\ActivityOptions;
 use Temporal\DataConverter\Type;
 use Temporal\Workflow;
@@ -21,6 +22,8 @@ class RouterWorkflow
      */
     private $service;
 
+    private array $updatesQueue = [];
+
     public function __construct()
     {
         $this->service = RouterActivity::getDefinition();
@@ -30,6 +33,25 @@ class RouterWorkflow
     #[ReturnType(Type::TYPE_STRING)]
     public function create(RouterWorkflowInput $input): Generator
     {
-        return yield $this->service->say($input->chatId . ' you from RouterWorkflow!');
+        do {
+            yield Workflow::await(fn () => count($this->updatesQueue) > 0);
+
+            $update = array_shift($this->updatesQueue);
+//            assert($update instanceof UpdateInterface);
+
+            $this->service->processUpdate($update);
+        } while (true);
+    }
+
+    #[Workflow\SignalMethod]
+    public function addUpdate($update): void
+    {
+        $this->updatesQueue[] = $update;
+    }
+
+    #[Workflow\QueryMethod]
+    public function getUpdatesQueue(): array
+    {
+        return $this->updatesQueue;
     }
 }

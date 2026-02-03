@@ -27,7 +27,7 @@ class Update extends \Phenogram\Bindings\Types\Update
      * - If message is present, this will give message->from.
      * - If pollAnswer is present, this will give pollAnswer->user.
      */
-    public ?UserInterface $effectiveUser {
+    private ?UserInterface $effectiveUser {
         get {
             if (!isset($this->effectiveUser)) {
                 $this->effectiveUser = $this->message?->from
@@ -71,7 +71,7 @@ class Update extends \Phenogram\Bindings\Types\Update
      * - If pollAnswer is present, this will give either pollAnswer->user or pollAnswer->voterChat.
      * - If channelPost is present, this will give message->senderChat.
      */
-    public UserInterface|ChatInterface|null $effectiveSender {
+    private UserInterface|ChatInterface|null $effectiveSender {
         get {
             if (!isset($this->effectiveSender)) {
                 $this->effectiveSender = (
@@ -100,7 +100,7 @@ class Update extends \Phenogram\Bindings\Types\Update
      *
      * Example: If message is present, this will give message->chat.
      */
-    public ?ChatInterface $effectiveChat {
+    private ?ChatInterface $effectiveChat {
         get {
             if (!isset($this->effectiveChat)) {
                 $this->effectiveChat = $this->message?->chat
@@ -135,7 +135,7 @@ class Update extends \Phenogram\Bindings\Types\Update
      * Currently, this is only relevant for callbackQuery, as callbackQuery->message
      * is the only attribute considered by this property that can be an object of these types.
      */
-    public ?MessageInterface $effectiveMessage {
+    private ?MessageInterface $effectiveMessage {
         get {
             if (!isset($this->effectiveMessage)) {
                 $message = $this->message
@@ -155,5 +155,25 @@ class Update extends \Phenogram\Bindings\Types\Update
 
             return $this->effectiveMessage;
         }
+    }
+
+    public function getEffectiveUser(): ?UserInterface
+    {
+        return $this->effectiveUser;
+    }
+
+    public function getEffectiveSender(): UserInterface|ChatInterface|null
+    {
+        return $this->effectiveSender;
+    }
+
+    public function getEffectiveChat(): ?ChatInterface
+    {
+        return $this->effectiveChat;
+    }
+
+    public function getEffectiveMessage(): ?MessageInterface
+    {
+        return $this->effectiveMessage;
     }
 }

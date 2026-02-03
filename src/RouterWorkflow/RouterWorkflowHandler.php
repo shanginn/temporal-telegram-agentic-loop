@@ -10,6 +10,7 @@ use Phenogram\Bindings\Types\Interfaces\UserInterface;
 use Temporal\Api\Enums\V1\WorkflowIdReusePolicy;
 use Temporal\Client\WorkflowClientInterface;
 use Temporal\Client\WorkflowOptions;
+use Temporal\Common\IdReusePolicy;
 use Temporal\Workflow\WorkflowRunInterface;
 
 class RouterWorkflowHandler
@@ -37,6 +38,7 @@ class RouterWorkflowHandler
             RouterWorkflow::class,
             options: new WorkflowOptions()
                 ->withWorkflowId($workflowId)
+                ->withWorkflowIdReusePolicy(IdReusePolicy::AllowDuplicate)
         );
 
         $this->client->signalWithStart(
