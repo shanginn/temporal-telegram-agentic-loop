@@ -2,24 +2,20 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use App\Temporal\SymfonySerializerDataConverter;
+use App\Temporal\TelegramDataConverter;
 use Phenogram\Bindings\Api;
 use Phenogram\Bindings\Serializer;
+use Phenogram\Bindings\Types\Interfaces\TypeInterface;
 use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
 use Phenogram\Framework\TelegramBot;
 use Phenogram\Framework\TelegramBotApiClient;
-use Shanginn\Openai\ChatCompletion\CompletionRequest\JsonSchema\JsonSchemaNormalizer;
-use Shanginn\Openai\ChatCompletion\CompletionRequest\ResponseFormatNormalizer;
-use Shanginn\Openai\ChatCompletion\Message\Assistant\ToolCallNormalizer;
-use Shanginn\Openai\ChatCompletion\Message\User\ImageContentPartNormalizer;
-use Shanginn\Openai\ChatCompletion\Tool\ToolNormalizer;
-use Shanginn\Openai\ChatCompletion\ToolChoice\ToolChoiceNormalizer;
-use Symfony\Component\Serializer\Encoder\JsonEncoder;
-use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
-use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
-use Symfony\Component\Serializer\Normalizer\ObjectNormalizer;
 use Temporal\Client\GRPC\ServiceClient;
 use Temporal\Client\WorkflowClient;
+use Temporal\DataConverter\BinaryConverter;
+use Temporal\DataConverter\JsonConverter;
+use Temporal\DataConverter\NullConverter;
+use Temporal\DataConverter\ProtoConverter;
+use Temporal\DataConverter\ProtoJsonConverter;
 
 /** @var Config $config */
 $config = require __DIR__ . '/../config/config.php';
@@ -34,29 +30,9 @@ $bot = new TelegramBot(
     ),
 );
 
-$encoders    = [new JsonEncoder()];
-$normalizers = [
-    new BackedEnumNormalizer(),
-    new JsonSchemaNormalizer(),
-    new ResponseFormatNormalizer(),
-    new ToolNormalizer(),
-    new ToolChoiceNormalizer(),
-    new ImageContentPartNormalizer(),
-    new ToolCallNormalizer(),
-    new ObjectNormalizer(
-        nameConverter: new CamelCaseToSnakeCaseNameConverter()
-    ),
-];
-
-$serializer = new \Symfony\Component\Serializer\Serializer($normalizers, $encoders);
-
-$dataConverter = new \Temporal\DataConverter\DataConverter(
-    new SymfonySerializerDataConverter($serializer)
-);
-
 $workflowClient = new WorkflowClient(
     serviceClient: ServiceClient::create($config->temporalCliAddress),
-    converter: $dataConverter
+    converter: $config->dataConverter
 );
 
 $routerWorkflowHandler = new \App\RouterWorkflow\RouterWorkflowHandler(

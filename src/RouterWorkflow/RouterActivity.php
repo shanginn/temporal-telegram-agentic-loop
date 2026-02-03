@@ -38,12 +38,11 @@ class RouterActivity
         return $string;
     }
 
+    #[ActivityMethod]
     public function processUpdate(Update $update): string
     {
-        $updateString = var_export($update, true);
+        dump($update->effectiveMessage);
 
-        echo $updateString;
-
-        return $updateString;
+        return var_export($update, true);
     }
 }
