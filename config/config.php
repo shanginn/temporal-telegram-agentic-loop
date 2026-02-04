@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-use App\Temporal\SerializeDataConverter;
+use App\Temporal\OpenaiDataConverter;
 use App\Temporal\TelegramDataConverter;
+use App\Telegram\Factory as TelegramFactory;
+use Shanginn\Openai\Openai\OpenaiSerializer;
 use Temporal\DataConverter\BinaryConverter;
+use Temporal\DataConverter\DataConverter;
 use Temporal\DataConverter\JsonConverter;
 use Temporal\DataConverter\NullConverter;
 use Temporal\DataConverter\ProtoConverter;
@@ -21,31 +24,44 @@ assert(is_string($openrouterApiKey), 'Anthropic API key must be a string');
 $temporalCliAddress = $_ENV['TEMPORAL_CLI_ADDRESS'];
 assert(is_string($temporalCliAddress), 'Temporal CLI address must be a string');
 
-$dataConverter = new \Temporal\DataConverter\DataConverter(
+// 1. Safe Class Definition
+if (!class_exists('Config')) {
+    class Config {
+        public function __construct(
+            public readonly string $botToken,
+            public readonly string $openrouterApiKey,
+            public readonly string $openaiUrl,
+            public readonly string $openaiModel,
+            public readonly string $temporalCliAddress,
+            public readonly DataConverter $dataConverter,
+        ) {}
+    }
+}
+
+// 2. Load Environment (only if not loaded)
+if (!isset($_ENV['TELEGRAM_BOT_TOKEN'])) {
+    Dotenv\Dotenv::createImmutable(__DIR__ . '/../')->load();
+}
+
+// Create DataConverter with custom converters in priority order
+$dataConverter = new DataConverter(
+    new OpenaiDataConverter(),     // Handles Shanginn\Openai\* types
     new TelegramDataConverter(
-        factory: new \App\Telegram\Factory()
-    ),
+        factory: new TelegramFactory()
+    ),                              // Handles Telegram types
     new NullConverter(),
     new BinaryConverter(),
     new ProtoJsonConverter(),
     new ProtoConverter(),
-    new JsonConverter(),
+    new JsonConverter(),            // Fallback for everything else
 );
 
-class Config {
-    public function __construct(
-        public readonly string $botToken,
-        public readonly string $openrouterApiKey,
-        public readonly string $temporalCliAddress,
-        public readonly \Temporal\DataConverter\DataConverter $dataConverter,
-    )
-    {
-    }
-}
 
 return new Config(
     botToken: $botToken,
     openrouterApiKey: $openrouterApiKey,
+    openaiUrl: 'https://openrouter.ai/api/v1',
+    openaiModel: 'stepfun/step-3.5-flash:free',
     temporalCliAddress: $temporalCliAddress,
     dataConverter: $dataConverter,
 );

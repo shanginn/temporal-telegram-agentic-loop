@@ -34,7 +34,15 @@ class TelegramDataConverter implements PayloadConverterInterface
 
     public function toPayload($value): ?Payload
     {
-        if (!is_object($value) || !$this->telegramSerializer->supports($value::class)) {
+        if (!is_object($value)) {
+            return null;
+        }
+        
+        $className = $value::class;
+        
+        // Check if it's a Telegram type (interface or class implementing TypeInterface)
+        if (!$this->telegramSerializer->supports($className) 
+            && !is_subclass_of($className, \Phenogram\Bindings\Types\Interfaces\TypeInterface::class)) {
             return null;
         }
 
@@ -64,6 +72,20 @@ class TelegramDataConverter implements PayloadConverterInterface
 
         $metadata = $payload->getMetadata();
         $targetType = $metadata[self::INPUT_TYPE] ?? $type->getName();
+        
+        // If the target type is a class that implements TypeInterface but is not an interface itself,
+        // use the corresponding interface for deserialization
+        if (!interface_exists($targetType) 
+            && is_subclass_of($targetType, \Phenogram\Bindings\Types\Interfaces\TypeInterface::class)) {
+            // Find the interface that the class implements
+            $reflection = new \ReflectionClass($targetType);
+            foreach ($reflection->getInterfaces() as $interface) {
+                if ($interface->isSubclassOf(\Phenogram\Bindings\Types\Interfaces\TypeInterface::class)) {
+                    $targetType = $interface->getName();
+                    break;
+                }
+            }
+        }
 
         $decodedData = json_decode(
             $data,

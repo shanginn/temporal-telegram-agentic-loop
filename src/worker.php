@@ -31,8 +31,12 @@ foreach ($declarations as $package => $declaration) {
         $worker->registerWorkflowTypes($workflow);
     }
 
-    foreach ($declaration['activities'] ?? [] as $activity) {
-        $worker->registerActivity($activity);
+    foreach ($declaration['activities'] ?? [] as $key => $value) {
+        if ($value instanceof Closure) {
+            $worker->registerActivity($key, $value);
+        } else {
+            $worker->registerActivity($value);
+        }
     }
 }
 

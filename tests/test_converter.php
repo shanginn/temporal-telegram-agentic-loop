@@ -75,9 +75,10 @@ function assert_json(string $json, string $message = ''): void
     }
 }
 
-// Setup
-$converter = new TelegramDataConverter();
-$phenogramSerializer = new Serializer(new Factory());
+// Setup - use consistent factory for both
+$factory = new Factory();
+$converter = new TelegramDataConverter(factory: $factory);
+$phenogramSerializer = new Serializer($factory);
 
 echo "\n{$yellow}=== DataConverter Tests ==={$reset}\n\n";
 

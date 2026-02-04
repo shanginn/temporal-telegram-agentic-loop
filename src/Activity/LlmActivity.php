@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Activity;
 use Carbon\CarbonInterval;
 use Shanginn\Openai\ChatCompletion\CompletionRequest\JsonSchema\JsonSchemaInterface;
+use Shanginn\Openai\ChatCompletion\CompletionRequest\ResponseFormat;
+use Shanginn\Openai\ChatCompletion\CompletionRequest\ToolChoice;
+use Shanginn\Openai\ChatCompletion\CompletionResponse;
+use Shanginn\Openai\ChatCompletion\ErrorResponse;
 use Shanginn\Openai\ChatCompletion\Message\MessageInterface;
 use Shanginn\Openai\Openai;
 use Shanginn\Openai\OpenaiSimple;
@@ -61,6 +65,36 @@ class LlmActivity
             $schema,
             $temperature,
             $frequencyPenalty,
+        );
+    }
+
+    #[ActivityMethod]
+    public function completion(
+        array $messages,
+        ?string $system = null,
+        ?float $temperature = 0.0,
+        ?int $maxTokens = null,
+        ?int $maxCompletionTokens = null,
+        ?float $frequencyPenalty = null,
+        ?ToolChoice $toolChoice = null,
+        ?array $tools = null,
+        ?ResponseFormat $responseFormat = null,
+        ?float $topP = null,
+        ?int $seed = null,
+    ): CompletionResponse|ErrorResponse {
+        dump($messages);
+        return $this->openai->completion(
+            messages: $messages,
+            system: $system,
+            temperature: $temperature,
+            maxTokens: $maxTokens,
+            maxCompletionTokens: $maxCompletionTokens,
+            frequencyPenalty: $frequencyPenalty,
+            toolChoice: $toolChoice,
+            tools: $tools,
+            responseFormat: $responseFormat,
+            topP: $topP,
+            seed: $seed,
         );
     }
 }
