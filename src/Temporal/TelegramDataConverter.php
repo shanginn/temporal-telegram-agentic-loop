@@ -4,29 +4,27 @@ declare(strict_types=1);
 
 namespace App\Temporal;
 
-use App\Telegram\Factory;
-use App\Telegram\Update;
+use Phenogram\Bindings\Factory;
+use Phenogram\Bindings\FactoryInterface;
 use Phenogram\Bindings\Serializer;
-use Phenogram\Bindings\Types\Interfaces\TypeInterface;
+use Phenogram\Bindings\SerializerInterface;
 use Temporal\Api\Common\V1\Payload;
 use Temporal\DataConverter\EncodingKeys;
-use Temporal\DataConverter\JsonConverter;
 use Temporal\DataConverter\PayloadConverterInterface;
 use Temporal\DataConverter\Type;
-use Temporal\Exception\DataConverterException;
-use Throwable;
 
 class TelegramDataConverter implements PayloadConverterInterface
 {
     private const string INPUT_TYPE = 'telegram.type';
 
-    private Factory $factory;
-    private Serializer $telegramSerializer;
+    private SerializerInterface $telegramSerializer;
 
-    public function __construct()
+    public function __construct(
+        private readonly FactoryInterface $factory = new Factory,
+        ?SerializerInterface $telegramSerializer = null,
+    )
     {
-        $this->factory = new Factory();
-        $this->telegramSerializer = new Serializer($this->factory);
+        $this->telegramSerializer = $telegramSerializer ?? new Serializer($this->factory);
     }
 
     public function getEncodingType(): string

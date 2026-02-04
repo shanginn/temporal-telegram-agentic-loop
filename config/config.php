@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Temporal\SerializeDataConverter;
 use App\Temporal\TelegramDataConverter;
 use Temporal\DataConverter\BinaryConverter;
 use Temporal\DataConverter\JsonConverter;
@@ -21,7 +22,9 @@ $temporalCliAddress = $_ENV['TEMPORAL_CLI_ADDRESS'];
 assert(is_string($temporalCliAddress), 'Temporal CLI address must be a string');
 
 $dataConverter = new \Temporal\DataConverter\DataConverter(
-    new TelegramDataConverter(),
+    new TelegramDataConverter(
+        factory: new \App\Telegram\Factory()
+    ),
     new NullConverter(),
     new BinaryConverter(),
     new ProtoJsonConverter(),

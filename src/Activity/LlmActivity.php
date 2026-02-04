@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Activity;
+use Carbon\CarbonInterval;
+use Shanginn\Openai\ChatCompletion\CompletionRequest\JsonSchema\JsonSchemaInterface;
+use Shanginn\Openai\ChatCompletion\Message\MessageInterface;
+use Shanginn\Openai\Openai;
+use Shanginn\Openai\OpenaiSimple;
+use Temporal\Activity\ActivityInterface;
+use Temporal\Activity\ActivityMethod;
+use Temporal\Activity\ActivityOptions;
+use Temporal\Common\RetryOptions;
+use Temporal\Internal\Workflow\ActivityProxy;
+use Temporal\Workflow;
+
+#[ActivityInterface(prefix: 'Llm.')]
+class LlmActivity
+{
+    public function __construct(
+        private OpenaiSimple $openaiSimple,
+        private Openai $openai,
+    ) {}
+
+    public static function getDefinition(): ActivityProxy|self
+    {
+        return Workflow::newActivityStub(
+            self::class,
+            ActivityOptions::new()
+                ->withStartToCloseTimeout(CarbonInterval::minute())
+                ->withRetryOptions(
+                    RetryOptions::new()->withNonRetryableExceptions([])
+                )
+        );
+    }
+
+    /**
+     * @param string                       $system
+     * @param string                       $text
+     * @param array<MessageInterface>|null $history
+     * @param ?string                      $schema
+     * @param ?float                       $temperature
+     * @param ?float                       $frequencyPenalty
+     *
+     * @return JsonSchemaInterface
+     */
+    #[ActivityMethod]
+    public function generate(
+        string $system,
+        string $text,
+        ?array $history = [],
+        ?string $schema = null,
+        ?float $temperature = 0.0,
+        ?float $frequencyPenalty = 0.0,
+    ): JsonSchemaInterface|string {
+        return $this->openaiSimple->generate(
+            $system,
+            $text,
+            $history,
+            $schema,
+            $temperature,
+            $frequencyPenalty,
+        );
+    }
+}
