@@ -7,6 +7,8 @@ namespace App\RouterWorkflow;
 use App\Telegram\Update;
 use Carbon\CarbonInterval;
 use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
+use Shanginn\Openai\ChatCompletion\CompletionResponse;
+use Shanginn\Openai\ChatCompletion\ErrorResponse;
 use Temporal\Activity\ActivityInterface;
 use Temporal\Activity\ActivityMethod;
 use Temporal\Activity\ActivityOptions;
@@ -17,6 +19,12 @@ use Temporal\Workflow;
 #[ActivityInterface(prefix: 'Router.')]
 class RouterActivity
 {
+    public function __construct(
+        private RouterAgent $routerAgent
+    )
+    {
+    }
+
     public static function getDefinition(): ActivityProxy|self
     {
         return Workflow::newActivityStub(
@@ -39,10 +47,11 @@ class RouterActivity
     }
 
     #[ActivityMethod]
-    public function processUpdate(Update $update): string
+    public function processUpdate(Update $update, array $history): ErrorResponse|CompletionResponse
     {
-        dump($update->effectiveMessage);
+        $res = $this->routerAgent->processUpdate($update, $history);
+        dump($res);
 
-        return var_export($update, true);
+        return $res;
     }
 }

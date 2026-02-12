@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3adf44241924007a598d85602bd11104",
+    "content-hash": "1cba9385ee63c91f7704c570e3948cca",
     "packages": [
         {
             "name": "amphp/amp",
@@ -1137,16 +1137,16 @@
         },
         {
             "name": "brick/math",
-            "version": "0.14.4",
+            "version": "0.14.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/brick/math.git",
-                "reference": "a8b53e6cc4d3a336543f042a4dfa0e3f2f2356a4"
+                "reference": "63422359a44b7f06cae63c3b429b59e8efcc0629"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/brick/math/zipball/a8b53e6cc4d3a336543f042a4dfa0e3f2f2356a4",
-                "reference": "a8b53e6cc4d3a336543f042a4dfa0e3f2f2356a4",
+                "url": "https://api.github.com/repos/brick/math/zipball/63422359a44b7f06cae63c3b429b59e8efcc0629",
+                "reference": "63422359a44b7f06cae63c3b429b59e8efcc0629",
                 "shasum": ""
             },
             "require": {
@@ -1185,7 +1185,7 @@
             ],
             "support": {
                 "issues": "https://github.com/brick/math/issues",
-                "source": "https://github.com/brick/math/tree/0.14.4"
+                "source": "https://github.com/brick/math/tree/0.14.8"
             },
             "funding": [
                 {
@@ -1193,7 +1193,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-02-02T16:57:31+00:00"
+            "time": "2026-02-10T14:33:43+00:00"
         },
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -1597,29 +1597,29 @@
         },
         {
             "name": "doctrine/deprecations",
-            "version": "1.1.5",
+            "version": "1.1.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/doctrine/deprecations.git",
-                "reference": "459c2f5dd3d6a4633d3b5f46ee2b1c40f57d3f38"
+                "reference": "d4fe3e6fd9bb9e72557a19674f44d8ac7db4c6ca"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/doctrine/deprecations/zipball/459c2f5dd3d6a4633d3b5f46ee2b1c40f57d3f38",
-                "reference": "459c2f5dd3d6a4633d3b5f46ee2b1c40f57d3f38",
+                "url": "https://api.github.com/repos/doctrine/deprecations/zipball/d4fe3e6fd9bb9e72557a19674f44d8ac7db4c6ca",
+                "reference": "d4fe3e6fd9bb9e72557a19674f44d8ac7db4c6ca",
                 "shasum": ""
             },
             "require": {
                 "php": "^7.1 || ^8.0"
             },
             "conflict": {
-                "phpunit/phpunit": "<=7.5 || >=13"
+                "phpunit/phpunit": "<=7.5 || >=14"
             },
             "require-dev": {
-                "doctrine/coding-standard": "^9 || ^12 || ^13",
-                "phpstan/phpstan": "1.4.10 || 2.1.11",
+                "doctrine/coding-standard": "^9 || ^12 || ^14",
+                "phpstan/phpstan": "1.4.10 || 2.1.30",
                 "phpstan/phpstan-phpunit": "^1.0 || ^2",
-                "phpunit/phpunit": "^7.5 || ^8.5 || ^9.6 || ^10.5 || ^11.5 || ^12",
+                "phpunit/phpunit": "^7.5 || ^8.5 || ^9.6 || ^10.5 || ^11.5 || ^12.4 || ^13.0",
                 "psr/log": "^1 || ^2 || ^3"
             },
             "suggest": {
@@ -1639,9 +1639,9 @@
             "homepage": "https://www.doctrine-project.org/",
             "support": {
                 "issues": "https://github.com/doctrine/deprecations/issues",
-                "source": "https://github.com/doctrine/deprecations/tree/1.1.5"
+                "source": "https://github.com/doctrine/deprecations/tree/1.1.6"
             },
-            "time": "2025-04-07T20:06:18+00:00"
+            "time": "2026-02-07T07:09:04+00:00"
         },
         {
             "name": "google/common-protos",
@@ -2415,16 +2415,16 @@
         },
         {
             "name": "phenogram/bindings",
-            "version": "5.5.1",
+            "version": "6.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phenogram/bindings.git",
-                "reference": "d00b0e1a145030c104c28aca4ed3e271013629b3"
+                "reference": "d00bd76e9667555159709ac89c17fffd744d99f7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phenogram/bindings/zipball/d00b0e1a145030c104c28aca4ed3e271013629b3",
-                "reference": "d00b0e1a145030c104c28aca4ed3e271013629b3",
+                "url": "https://api.github.com/repos/phenogram/bindings/zipball/d00bd76e9667555159709ac89c17fffd744d99f7",
+                "reference": "d00bd76e9667555159709ac89c17fffd744d99f7",
                 "shasum": ""
             },
             "require": {
@@ -2457,29 +2457,29 @@
             "description": "Low level type-safe PHP bindings for the Telegram Bot API",
             "support": {
                 "issues": "https://github.com/phenogram/bindings/issues",
-                "source": "https://github.com/phenogram/bindings/tree/5.5.1"
+                "source": "https://github.com/phenogram/bindings/tree/6.1.1"
             },
-            "time": "2026-02-03T15:33:00+00:00"
+            "time": "2026-02-11T14:49:34+00:00"
         },
         {
             "name": "phenogram/framework",
-            "version": "5.3.2",
+            "version": "5.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phenogram/framework.git",
-                "reference": "d00b43fdf6860a34b3bae8dbea5eac2261f49c16"
+                "reference": "d00b03c8d8c9c9397fb8b866d59d9b1bf3fd145d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phenogram/framework/zipball/d00b43fdf6860a34b3bae8dbea5eac2261f49c16",
-                "reference": "d00b43fdf6860a34b3bae8dbea5eac2261f49c16",
+                "url": "https://api.github.com/repos/phenogram/framework/zipball/d00b03c8d8c9c9397fb8b866d59d9b1bf3fd145d",
+                "reference": "d00b03c8d8c9c9397fb8b866d59d9b1bf3fd145d",
                 "shasum": ""
             },
             "require": {
                 "amphp/amp": "^3.0",
                 "amphp/file": "^3.1",
                 "amphp/http-client": "^5.1",
-                "phenogram/bindings": "^5",
+                "phenogram/bindings": "^6",
                 "php": "^8.4",
                 "psr-discovery/log-implementations": "^1.0",
                 "psr/container": "^2.0",
@@ -2513,9 +2513,9 @@
             "description": "Telegram bot API framework",
             "support": {
                 "issues": "https://github.com/phenogram/framework/issues",
-                "source": "https://github.com/phenogram/framework/tree/5.3.2"
+                "source": "https://github.com/phenogram/framework/tree/5.4.0"
             },
-            "time": "2026-02-03T14:06:59+00:00"
+            "time": "2026-02-11T14:53:18+00:00"
         },
         {
             "name": "phpdocumentor/reflection-common",
@@ -3723,17 +3723,11 @@
         },
         {
             "name": "shanginn/openai-sdk",
-            "version": "1.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/shanginn/openai-sdk-php.git",
-                "reference": "d00bb483c9a639125b9f60c1865a1541ef60f401"
-            },
+            "version": "2.0.0",
             "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/shanginn/openai-sdk-php/zipball/d00bb483c9a639125b9f60c1865a1541ef60f401",
-                "reference": "d00bb483c9a639125b9f60c1865a1541ef60f401",
-                "shasum": ""
+                "type": "path",
+                "url": "/Users/shanginn/Projects/openai-sdk-php",
+                "reference": "d00b3fb058dbcb931a8eaa1cd1f048ed319f6dd4"
             },
             "require": {
                 "amphp/file": "^3",
@@ -3756,7 +3750,11 @@
                     "Shanginn\\Openai\\": "src/"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Tests\\": "tests/"
+                }
+            },
             "license": [
                 "MIT"
             ],
@@ -3766,11 +3764,9 @@
                     "email": "shanginn@gmail.com"
                 }
             ],
-            "support": {
-                "issues": "https://github.com/shanginn/openai-sdk-php/issues",
-                "source": "https://github.com/shanginn/openai-sdk-php/tree/1.4.0"
-            },
-            "time": "2026-01-31T03:00:11+00:00"
+            "transport-options": {
+                "relative": false
+            }
         },
         {
             "name": "spiral/attributes",

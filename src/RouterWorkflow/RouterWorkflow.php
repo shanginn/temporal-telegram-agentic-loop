@@ -5,9 +5,19 @@ declare(strict_types=1);
 namespace App\RouterWorkflow;
 
 use App\Activity\LlmActivity;
+use App\Activity\TelegramActivity;
+use App\Llm\Tools\Activities\LoadSkillSchema;
+use App\Llm\Tools\Activities\LoadSkillToolActivity;
+use App\Telegram\Update;
 use Carbon\CarbonInterval;
 use Generator;
+use Phenogram\Bindings\Serializer;
 use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
+use Shanginn\Openai\ChatCompletion\CompletionResponse;
+use Shanginn\Openai\ChatCompletion\ErrorResponse;
+use Shanginn\Openai\ChatCompletion\Message\Assistant\KnownFunctionCall;
+use Shanginn\Openai\ChatCompletion\Message\Assistant\UnknownFunctionCall;
+use Shanginn\Openai\ChatCompletion\Message\ToolMessage;
 use Shanginn\Openai\ChatCompletion\Message\UserMessage;
 use Temporal\Activity\ActivityOptions;
 use Temporal\DataConverter\Type;
@@ -27,33 +37,122 @@ class RouterWorkflow
 
     private array $updatesQueue = [];
     private ActivityProxy|LlmActivity $llmService;
+    /**
+     * @var array|\class-string[]
+     */
+    private array $tools;
+
+    private array $history = [];
+    private Serializer $telegramSerializer;
+    private ActivityProxy|TelegramActivity $botActivity;
+    private RouterWorkflowInput $input;
 
     public function __construct()
     {
         $this->service = RouterActivity::getDefinition();
         $this->llmService = LlmActivity::getDefinition();
+        $this->tools = [
+            LoadSkillSchema::class => LoadSkillToolActivity::class
+        ];
+
+        $this->telegramSerializer = new Serializer();
+        $this->botActivity = TelegramActivity::getDefinition();
     }
 
     #[WorkflowMethod]
     #[ReturnType(Type::TYPE_STRING)]
     public function create(RouterWorkflowInput $input): Generator
     {
+        $this->input = $input;
+
         do {
             yield Workflow::await(fn () => count($this->updatesQueue) > 0);
 
             $update = array_shift($this->updatesQueue);
-//            assert($update instanceof UpdateInterface);
+            assert($update instanceof Update);
 
-//            $this->service->processUpdate($update);
-            $res = yield $this->llmService->completion(
-                [
-                    new UserMessage('привет как дела?'),
-                ],
-                system: 'васап',
-            );
+            /** @var ErrorResponse|CompletionResponse $res */
+            $res = yield $this->service->processUpdate($update, $this->history);
+            if ($res instanceof ErrorResponse) {
+                yield $this->sendMessage(
+                    "Произошла ошибка при обработке вашего запроса: " . $res->message ?? 'Неизвестная ошибка.',
+                );
+                continue;
+            }
 
             dump($res);
+
+            $this->history[] = new UserMessage(content: json_encode($this->telegramSerializer->serialize([$update])[0]));
+            if (count($res->choices) === 0) {
+                continue;
+            }
+
+            $choice = array_shift($res->choices);
+            if ($choice === null) {
+                continue;
+            }
+
+            $message = $choice->message;
+            $this->history[] = $message;
+
+            if ($message->content !== null && trim($message->content) !== '') {
+                yield $this->sendMessage($message->content);
+            }
+
+            $toolCalls = $message->toolCalls;
+            dump($toolCalls);
+
+            foreach ($toolCalls ?? [] as $toolCall) {
+                if (!is_a($toolCall, KnownFunctionCall::class, true)) {
+                    yield $this->sendMessage(
+                        "Я не могу выполнить запрошенное действие, так как не знаю такую функцию: " . (is_string($toolCall) ? $toolCall : var_export($toolCall, true))
+                    );
+                    continue;
+                }
+
+                $toolName = $toolCall->tool;
+                $arguments = $toolCall->arguments;
+
+                $toolExecutor = $this->tools[$toolName] ?? null;
+
+                dump($toolName, $toolExecutor, $arguments);
+                if ($toolExecutor === null) {
+                    continue;
+                }
+
+                yield $this->sendMessage("Выполняю действие: " . $toolName);
+
+                $toolExecutionResult = yield $this->executeTool(
+                    toolName: $toolExecutor,
+                    parameters: $arguments,
+                );
+
+                yield $this->sendMessage("Действие выполнено. Результат: " . $toolExecutionResult);
+
+                $this->history[] = new ToolMessage(
+                    content: $toolExecutionResult,
+                    toolCallId: $toolCall->id,
+                );
+            }
+
         } while (true);
+    }
+
+    public function executeTool(string $toolName, array $parameters): Generator
+    {
+        return yield Workflow::executeActivity(
+            $toolName . '.execute',
+            $parameters,
+        );
+    }
+
+    public function sendMessage(string $message): Generator
+    {
+        return yield $this->botActivity->sendMessage(
+            chatId: $this->input->chatId,
+            text: $message,
+            messageThreadId: $this->input->messageThreadId,
+        );
     }
 
     #[Workflow\SignalMethod]

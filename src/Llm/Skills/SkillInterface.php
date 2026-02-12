@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Llm\Skills;
+
+interface SkillInterface
+{
+    public static function name(): string;
+
+    public static function description(): string;
+
+    public static function skill(): string;
+
+}

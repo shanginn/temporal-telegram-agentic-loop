@@ -62,6 +62,7 @@ return new Config(
     openrouterApiKey: $openrouterApiKey,
     openaiUrl: 'https://openrouter.ai/api/v1',
     openaiModel: 'stepfun/step-3.5-flash:free',
+//    openaiModel: 'openai/gpt-5.2-codex',
     temporalCliAddress: $temporalCliAddress,
     dataConverter: $dataConverter,
 );

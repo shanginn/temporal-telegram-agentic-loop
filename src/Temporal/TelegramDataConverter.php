@@ -70,6 +70,12 @@ class TelegramDataConverter implements PayloadConverterInterface
             return null;
         }
 
+        $decodedData = json_decode(
+            $data,
+            associative: true,
+            flags: \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION
+        );
+
         $metadata = $payload->getMetadata();
         $targetType = $metadata[self::INPUT_TYPE] ?? $type->getName();
         
@@ -79,19 +85,20 @@ class TelegramDataConverter implements PayloadConverterInterface
             && is_subclass_of($targetType, \Phenogram\Bindings\Types\Interfaces\TypeInterface::class)) {
             // Find the interface that the class implements
             $reflection = new \ReflectionClass($targetType);
+
             foreach ($reflection->getInterfaces() as $interface) {
                 if ($interface->isSubclassOf(\Phenogram\Bindings\Types\Interfaces\TypeInterface::class)) {
-                    $targetType = $interface->getName();
-                    break;
+                    try {
+                        return $this->telegramSerializer->deserialize(
+                            $decodedData,
+                            $interface->getName(),
+                            isArray: $type->isArrayOf()
+                        );
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
         }
-
-        $decodedData = json_decode(
-            $data,
-            associative: true,
-            flags: \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION
-        );
 
         return $this->telegramSerializer->deserialize(
             $decodedData,
