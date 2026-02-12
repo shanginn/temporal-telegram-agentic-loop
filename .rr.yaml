@@ -9,7 +9,7 @@ server:
     - XDEBUG_SESSION: "1"
 
 temporal:
-  address: $TEMPORAL_CLI_ADDRESS
+  address: 127.0.0.1:7233
   activities:
     num_workers: 1
 service:

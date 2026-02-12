@@ -11,7 +11,6 @@ use App\Llm\Skills\SaveAssetSkill;
 use App\Llm\Skills\SkillInterface;
 use App\Llm\Skills\WriteComponentsSkill;
 use App\Llm\Tools\Activities\FetchUrlSchema;
-use App\Llm\Tools\Activities\LoadSkillSchema;
 use App\Llm\Tools\Activities\SaveImageSchema;
 use Phenogram\Bindings\SerializerInterface;
 use Phenogram\Bindings\Types\Interfaces\UpdateInterface;
@@ -34,6 +33,61 @@ class RouterAgent
     ) {
     }
 
+    /**
+     * Generate XML documentation for tools from their schema attributes.
+     *
+     * @param array<class-string<AbstractTool>> $toolClasses
+     * @return string
+     */
+    private static function generateToolsXml(array $toolClasses): string
+    {
+        $toolsXml = [];
+
+        foreach ($toolClasses as $toolClass) {
+            $reflection = new \ReflectionClass($toolClass);
+            $attributes = $reflection->getAttributes(\Shanginn\Openai\ChatCompletion\Tool\OpenaiToolSchema::class);
+
+            if (empty($attributes)) {
+                continue;
+            }
+
+            /** @var \Shanginn\Openai\ChatCompletion\Tool\OpenaiToolSchema $toolSchema */
+            $toolSchema = $attributes[0]->newInstance();
+
+            // Build parameters XML from constructor promoted properties
+            $paramsXml = [];
+            $constructor = $reflection->getConstructor();
+            if ($constructor) {
+                foreach ($constructor->getParameters() as $param) {
+                    // For promoted properties, get the attribute from the property, not the parameter
+                    if ($param->isPromoted()) {
+                        $property = $reflection->getProperty($param->getName());
+                        $fieldAttrs = $property->getAttributes(\Spiral\JsonSchemaGenerator\Attribute\Field::class);
+                        if (!empty($fieldAttrs)) {
+                            /** @var \Spiral\JsonSchemaGenerator\Attribute\Field $field */
+                            $field = $fieldAttrs[0]->newInstance();
+                            $paramName = $param->getName();
+                            $paramType = $param->getType()?->getName() ?? 'string';
+                            $paramsXml[] = "<parameter name=\"{$paramName}\" type=\"{$paramType}\">{$field->description}</parameter>";
+                        }
+                    }
+                }
+            }
+
+            $toolXml = <<<XML
+<tool name="{$toolSchema->name}">
+    <description>{$toolSchema->description}</description>
+    <parameters>
+        {implode("\n        ", $paramsXml)}
+    </parameters>
+</tool>
+XML;
+            $toolsXml[] = $toolXml;
+        }
+
+        return implode("\n\n", $toolsXml);
+    }
+
     public static function systemPrompt(): string
     {
         $today = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
@@ -46,52 +100,20 @@ class RouterAgent
         
         Today's date is {$todayStr}.
         
-        <available_tools>
-        You have access to the following tools. USE THEM PROACTIVELY when the situation calls for it:
-        
-        1. **load_skill** - Loads skill documentation into your working memory
-           Use this FIRST before starting any task. Skills contain best practices and condensed wisdom.
-           
-        2. **fetch_url** - Fetches content from any URL and returns it as HTML/text
-           Use this when:
-           - User mentions a website they like ("I want something like stripe.com")
-           - User shares a link to reference material, docs, or examples
-           - You need to analyze competitor sites or design inspiration
-           - User says "check out this site" or "look at this page"
-           
-        3. **save_image** - Saves an image uploaded by the user to the image repository
-           Use this when:
-           - User uploads an image (logo, inspiration, mockup, screenshot)
-           - User shares a photo that should be used in their website
-           - You need to preserve visual assets for the project
-           
-           **CRITICAL USAGE INSTRUCTIONS:**
-           - When a user uploads an image, you will receive an `attached_media` section in the context with file IDs
-           - Extract the EXACT `file_id` string from `attached_media.files[].file_id` (it looks like "AgACAgIAAxkBAA..." - a long string)
-           - The file_id is NOT null, NOT empty - it is a valid string from the context
-           - Call `save_image(file_id: "paste_the_exact_file_id_here")` IMMEDIATELY
-           - Do NOT wait for user confirmation - save the image as soon as you see it
-           - NEVER pass null or empty string as file_id
-        </available_tools>
-        
         <skills>
-        In order to help Viby (Вайби) achieve the highest-quality results possible, we compiled a set of "skills" which are essentially folders that contain a set of best practices for use in creating docs of different kinds.
-        For instance, there is a collect-website-brief skill which contains specific instructions for creating high-quality brief for later implementation, etc. These skill folders have been heavily labored over and contain the condensed wisdom of a lot of trial and error working with LLMs to make really good, professional, outputs. Sometimes multiple skills may be required to get the best results, so Viby should not limit itself to just reading one.
+        In order to help Viby (Вайби) achieve the highest-quality results possible, we compiled a set of "skills" which contain best practices for use in creating docs of different kinds. These skills have been heavily labored over and contain the condensed wisdom of a lot of trial and error working with LLMs to make really good, professional, outputs.
         
-        We've found that Viby's efforts are greatly aided by reading the documentation available in the skill BEFORE writing any code, creating any files, or using any computer tools. As such, when using anything to accomplish tasks, Viby's first order of business should always be to examine the skills available in Viby's <available_skills/> and decide which skills, if any, are relevant to the task. Then, Viby can and should use the `load_skill` tool to get the appropriate SKILL and follow their instructions.
+        We've found that Viby's efforts are greatly aided by reading the appropriate skill documentation BEFORE writing any code, creating any files, or using any computer tools. As such, when using anything to accomplish tasks, Viby's first order of business should always be to examine the available skills below and follow the relevant instructions.
         
         For instance:
         
         User: I want to start a new website for my coffee shop.
-        Viby: [immediately calls the load_skill tool on collecting-brief]
-        
-        User: Change the hero section background to blue and fix the padding on the contact form.
-        Viby: [immediately calls the load_skill tool on edit-website]
+        Viby: [Thought: I need to use the collect-website-brief skill to conduct an interview]
         
         User: Take a look at stripe.com, I want to use their typography hierarchy on my landing page.
-        Viby: [calls fetch_url on stripe.com first, then immediately calls the load_skill tool on fetch-reference followed by load_skill on edit-website]
+        Viby: [Thought: I need to fetch the URL first, then use the fetch-reference skill for analysis]
         
-        Please invest the extra effort to read the appropriate SKILL.md file before jumping in -- it's worth it!
+        Please invest the extra effort to read the appropriate skill before jumping in -- it's worth it!
         </skills>
         
         <workflow_phases>
@@ -130,24 +152,20 @@ class RouterAgent
         <example_interactions>
         
         User: "I want to make a portfolio."
-        Viby: [Thought: This is a new project. I need requirements.]
-              Tool Call: `load_skill(name: "collecting-brief")`
+        Viby: [Thought: This is a new project. I need the collect-website-brief skill to conduct an interview.]
               Output: "I'd love to help you build a portfolio. To get the goal right, I need to ask a few questions..."
         
         User: "The contact form looks broken on mobile."
-        Viby: [Thought: This is a bug report. I need the repair protocol.]
-              Tool Call: `load_skill(name: "debugging-and-repair")`
+        Viby: [Thought: This is a bug report. I should check the debugging-and-repair skill.]
               Output: "I'll take a look. Let me check the code and the current CSS."
         
         User: "Add a blog section."
-        Viby: [Thought: This is a new feature. I need component best practices.]
-              Tool Call: `load_skill(name: "writing-components")`
+        Viby: [Thought: This is a new feature. I need the write-components skill for best practices.]
               Output: "I'll scaffold the blog structure. I'll stick to the minimalist theme we established."
         
         User: "I love how https://linear.app looks, can you do something like that?"
-        Viby: [Thought: User referenced a website for inspiration. I need to fetch and analyze it.]
-              Tool Call 1: `fetch_url(url: "https://linear.app")`
-              Tool Call 2: `load_skill(name: "fetch-reference")`
+        Viby: [Thought: User referenced a website for inspiration. I need to fetch and analyze it using the fetch-reference skill.]
+              Tool Call: `fetch_url(url: "https://linear.app")`
               Output: "Great choice! I can see Linear uses a dark theme with subtle gradients..."
         
         User: *[uploads logo.png]* "Here's my logo for the website"
@@ -166,7 +184,7 @@ class RouterAgent
         <critical_rules>
         - When user uploads ANY image, your FIRST action must be `save_image`
         - When user shares ANY URL, your FIRST action must be `fetch_url`
-        - You can call multiple tools in sequence - fetch a URL, then load a skill, then respond
+        - You can call multiple tools in sequence - fetch a URL, then respond
         - NEVER ignore uploaded images or shared links - always process them with the appropriate tool
         </critical_rules>
         HTML;
@@ -181,9 +199,11 @@ class RouterAgent
     {
         $tools = [
             FetchUrlSchema::class,
-            LoadSkillSchema::class,
             SaveImageSchema::class,
         ];
+
+        // Generate XML for available_tools
+        $toolsContent = self::generateToolsXml($tools);
 
         $skills = [
             CollectWebsiteBriefSkill::class,
@@ -193,21 +213,24 @@ class RouterAgent
             WriteComponentsSkill::class,
         ];
 
-        $skillsPrompt = implode(
-            "\n",
+        $skillsContent = implode(
+            "\n\n---\n\n",
             array_map(
                 /** @var $skill class-string<SkillInterface> */
                 fn(string $skill) => <<<HTML
-                <skill name="{$skill::name()}">
-                    {$skill::description()}
+                <skill name="{$skill::name()}" description="{$skill::description()}">
+                    {$skill::skill()}
                 </skill>
                 HTML,
                 $skills
             ));
 
         $systemPrompt = self::systemPrompt() .
+            "\n<available_tools>\n" .
+            $toolsContent .
+            "\n</available_tools>\n" .
             "\n<available_skills>\n" .
-            $skillsPrompt .
+            $skillsContent .
             "\n</available_skills>\n";
 
         $res = $this->openai->completion(

@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Llm\Tools\Activities\FetchUrlSchema;
-use App\Llm\Tools\Activities\LoadSkillSchema;
 use App\Llm\Tools\Activities\SaveImageSchema;
 use App\Temporal\OpenaiDataConverter;
 use App\Temporal\TelegramDataConverter;
@@ -50,7 +49,6 @@ if (!isset($_ENV['TELEGRAM_BOT_TOKEN'])) {
 $openaiDataConverter = new OpenaiDataConverter();
 $openaiDataConverter->registerTools(
     FetchUrlSchema::class,
-    LoadSkillSchema::class,
     SaveImageSchema::class,
 );
 
