@@ -21,19 +21,31 @@ class SaveImageToolActivity
     {
         $file = $this->bot->api->getFile($schema->fileId);
         if ($file === null) {
+            error_log("SaveImageToolActivity: Failed to get file info for file_id: {$schema->fileId}");
             return null;
         }
 
-        $filePath = sys_get_temp_dir() . '/' . basename($file->file_path);
-        $fileUrl = "https://api.telegram.org/file/bot" . $this->bot->getToken() . "/" . $file->file_path;
+        // file_path is only available for files up to 20MB and may be null
+        if ($file->filePath === null) {
+            error_log("SaveImageToolActivity: file_path is null for file_id: {$schema->fileId}. File may be too large (>20MB) or not ready.");
+            return null;
+        }
 
-        $fileContent = file_get_contents($fileUrl);
+        $localFilePath = sys_get_temp_dir() . '/' . basename($file->filePath);
+        $fileUrl = "https://api.telegram.org/file/bot" . $this->bot->getToken() . "/" . $file->filePath;
+
+        $fileContent = @file_get_contents($fileUrl);
         if ($fileContent === false) {
+            error_log("SaveImageToolActivity: Failed to download file from URL: {$fileUrl}");
             return null;
         }
 
-        file_put_contents($filePath, $fileContent);
+        $result = file_put_contents($localFilePath, $fileContent);
+        if ($result === false) {
+            error_log("SaveImageToolActivity: Failed to save file to: {$localFilePath}");
+            return null;
+        }
 
-        return $filePath;
+        return $localFilePath;
     }
 }

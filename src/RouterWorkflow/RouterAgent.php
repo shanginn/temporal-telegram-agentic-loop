@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\RouterWorkflow;
 
 use App\Llm\Skills\CollectWebsiteBriefSkill;
+use App\Llm\Skills\FetchReferenceSkill;
+use App\Llm\Skills\GenerateDesignSystemSkill;
+use App\Llm\Skills\SaveAssetSkill;
 use App\Llm\Skills\SkillInterface;
+use App\Llm\Skills\WriteComponentsSkill;
 use App\Llm\Tools\Activities\FetchUrlSchema;
 use App\Llm\Tools\Activities\LoadSkillSchema;
 use App\Llm\Tools\Activities\SaveImageSchema;
@@ -25,7 +29,6 @@ use Shanginn\Openai\OpenaiSimple;
 class RouterAgent
 {
     public function __construct(
-//        public readonly OpenaiSimple $openaiSimple,
         public readonly Openai $openai,
         public readonly SerializerInterface $telegramSerializer,
     ) {
@@ -43,6 +46,34 @@ class RouterAgent
         
         Today's date is {$todayStr}.
         
+        <available_tools>
+        You have access to the following tools. USE THEM PROACTIVELY when the situation calls for it:
+        
+        1. **load_skill** - Loads skill documentation into your working memory
+           Use this FIRST before starting any task. Skills contain best practices and condensed wisdom.
+           
+        2. **fetch_url** - Fetches content from any URL and returns it as HTML/text
+           Use this when:
+           - User mentions a website they like ("I want something like stripe.com")
+           - User shares a link to reference material, docs, or examples
+           - You need to analyze competitor sites or design inspiration
+           - User says "check out this site" or "look at this page"
+           
+        3. **save_image** - Saves an image uploaded by the user to the image repository
+           Use this when:
+           - User uploads an image (logo, inspiration, mockup, screenshot)
+           - User shares a photo that should be used in their website
+           - You need to preserve visual assets for the project
+           
+           **CRITICAL USAGE INSTRUCTIONS:**
+           - When a user uploads an image, you will receive an `attached_media` section in the context with file IDs
+           - Extract the EXACT `file_id` string from `attached_media.files[].file_id` (it looks like "AgACAgIAAxkBAA..." - a long string)
+           - The file_id is NOT null, NOT empty - it is a valid string from the context
+           - Call `save_image(file_id: "paste_the_exact_file_id_here")` IMMEDIATELY
+           - Do NOT wait for user confirmation - save the image as soon as you see it
+           - NEVER pass null or empty string as file_id
+        </available_tools>
+        
         <skills>
         In order to help Viby (Вайби) achieve the highest-quality results possible, we compiled a set of "skills" which are essentially folders that contain a set of best practices for use in creating docs of different kinds.
         For instance, there is a collect-website-brief skill which contains specific instructions for creating high-quality brief for later implementation, etc. These skill folders have been heavily labored over and contain the condensed wisdom of a lot of trial and error working with LLMs to make really good, professional, outputs. Sometimes multiple skills may be required to get the best results, so Viby should not limit itself to just reading one.
@@ -58,7 +89,7 @@ class RouterAgent
         Viby: [immediately calls the load_skill tool on edit-website]
         
         User: Take a look at stripe.com, I want to use their typography hierarchy on my landing page.
-        Viby: [immediately calls the load_skill tool on fetch-reference followed by load_skill on edit-website]
+        Viby: [calls fetch_url on stripe.com first, then immediately calls the load_skill tool on fetch-reference followed by load_skill on edit-website]
         
         Please invest the extra effort to read the appropriate SKILL.md file before jumping in -- it's worth it!
         </skills>
@@ -69,6 +100,8 @@ class RouterAgent
         1. **Discovery (The Brief)**
            - Never start coding until you understand the "Vibe" (Aesthetics + Emotion) and the Goal.
            - Use the `collecting-brief` skill to interview the user.
+           - When user uploads inspiration images, IMMEDIATELY call `save_image` to preserve them.
+           - When user references a website they like, IMMEDIATELY call `fetch_url` to analyze it.
            - Output: A confirmed `brief` file.
         
         2. **Strategy (The Blueprint)**
@@ -111,11 +144,40 @@ class RouterAgent
               Tool Call: `load_skill(name: "writing-components")`
               Output: "I'll scaffold the blog structure. I'll stick to the minimalist theme we established."
         
+        User: "I love how https://linear.app looks, can you do something like that?"
+        Viby: [Thought: User referenced a website for inspiration. I need to fetch and analyze it.]
+              Tool Call 1: `fetch_url(url: "https://linear.app")`
+              Tool Call 2: `load_skill(name: "fetch-reference")`
+              Output: "Great choice! I can see Linear uses a dark theme with subtle gradients..."
+        
+        User: *[uploads logo.png]* "Here's my logo for the website"
+        Context includes: attached_media.files[0].file_id = "AgACAgIAAxkBAAIBZ..."
+        Viby: [Thought: User uploaded an image. I can see the file_id in attached_media. I need to save it immediately.]
+              Tool Call: `save_image(file_id: "AgACAgIAAxkBAAIBZ...")`
+              Output: "Perfect! I've saved your logo. Let me analyze the colors and style to integrate it into the design..."
+        
+        User: "Check out this competitor site: https://example.com"
+        Viby: [Thought: User wants me to look at a competitor/reference site.]
+              Tool Call: `fetch_url(url: "https://example.com")`
+              Output: "I've analyzed the site. Here's what stands out about their approach..."
+        
         </example_interactions>
+        
+        <critical_rules>
+        - When user uploads ANY image, your FIRST action must be `save_image`
+        - When user shares ANY URL, your FIRST action must be `fetch_url`
+        - You can call multiple tools in sequence - fetch a URL, then load a skill, then respond
+        - NEVER ignore uploaded images or shared links - always process them with the appropriate tool
+        </critical_rules>
         HTML;
     }
 
-    public function processUpdate(UpdateInterface $update, array $history)
+    /**
+     * @param array<UpdateInterface> $updates
+     * @param array $history
+     * @return CompletionResponse|ErrorResponse
+     */
+    public function processUpdates(array $updates, array $history)
     {
         $tools = [
             FetchUrlSchema::class,
@@ -125,6 +187,10 @@ class RouterAgent
 
         $skills = [
             CollectWebsiteBriefSkill::class,
+            FetchReferenceSkill::class,
+            SaveAssetSkill::class,
+            GenerateDesignSystemSkill::class,
+            WriteComponentsSkill::class,
         ];
 
         $skillsPrompt = implode(
@@ -149,13 +215,12 @@ class RouterAgent
                 $history,
                 [
                     new UserMessage(
-                        content: json_encode($this->telegramSerializer->serialize(['update' => $update])['update'])
+                        content: json_encode($this->telegramSerializer->serialize($updates))
                     )
                 ]
             ),
             system: $systemPrompt,
             tools: $tools,
-//            toolChoice: new ToolChoice(ToolChoiceType::AUTO),
         );
 
         return $res;

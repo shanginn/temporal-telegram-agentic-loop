@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 /** @var Config $config */
 
+use App\Llm\Skills\CollectWebsiteBriefSkill;
+use App\Llm\Skills\FetchReferenceSkill;
+use App\Llm\Skills\GenerateDesignSystemSkill;
+use App\Llm\Skills\SaveAssetSkill;
+use App\Llm\Skills\WriteComponentsSkill;
 use Phenogram\Bindings\Api;
 use Phenogram\Bindings\Serializer;
 use Phenogram\Framework\TelegramBotApiClient;
@@ -48,7 +53,13 @@ return [
                 $telegramApi
             ),
             \App\Llm\Tools\Activities\LoadSkillToolActivity::class => fn () => new \App\Llm\Tools\Activities\LoadSkillToolActivity(
-                skills: []
+                skills: [
+                    CollectWebsiteBriefSkill::name() => CollectWebsiteBriefSkill::skill(),
+                    FetchReferenceSkill::name() => FetchReferenceSkill::skill(),
+                    SaveAssetSkill::name() => SaveAssetSkill::skill(),
+                    GenerateDesignSystemSkill::name() => GenerateDesignSystemSkill::skill(),
+                    WriteComponentsSkill::name() => WriteComponentsSkill::skill(),
+                ]
             ),
             \App\Llm\Tools\Activities\FetchUrlToolActivity::class => fn () => new \App\Llm\Tools\Activities\FetchUrlToolActivity(),
             \App\Llm\Tools\Activities\SaveImageToolActivity::class => fn () => new \App\Llm\Tools\Activities\SaveImageToolActivity(

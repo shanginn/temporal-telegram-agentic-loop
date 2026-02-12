@@ -6,8 +6,12 @@ namespace App\RouterWorkflow;
 
 use App\Activity\LlmActivity;
 use App\Activity\TelegramActivity;
+use App\Llm\Tools\Activities\FetchUrlSchema;
+use App\Llm\Tools\Activities\FetchUrlToolActivity;
 use App\Llm\Tools\Activities\LoadSkillSchema;
 use App\Llm\Tools\Activities\LoadSkillToolActivity;
+use App\Llm\Tools\Activities\SaveImageSchema;
+use App\Llm\Tools\Activities\SaveImageToolActivity;
 use App\Telegram\Update;
 use Carbon\CarbonInterval;
 use Generator;
@@ -54,7 +58,9 @@ class RouterWorkflow
         $this->service = RouterActivity::getDefinition();
         $this->llmService = LlmActivity::getDefinition();
         $this->tools = [
-            LoadSkillSchema::class => LoadSkillToolActivity::class
+            LoadSkillSchema::class => LoadSkillToolActivity::class,
+            FetchUrlSchema::class => FetchUrlToolActivity::class,
+            SaveImageSchema::class => SaveImageToolActivity::class,
         ];
 
         $this->telegramSerializer = new Serializer();
@@ -70,11 +76,14 @@ class RouterWorkflow
         do {
             yield Workflow::await(fn () => count($this->updatesQueue) > 0);
 
-            $update = array_shift($this->updatesQueue);
-            assert($update instanceof Update);
+            $updates = [];
+            while ($update = $updates[] = array_shift($this->updatesQueue)) {
+                assert($update instanceof Update);
+            }
 
             /** @var ErrorResponse|CompletionResponse $res */
-            $res = yield $this->service->processUpdate($update, $this->history);
+            $res = yield $this->service->processUpdate($updates, $this->history);
+
             if ($res instanceof ErrorResponse) {
                 $errorMessage = $res->message ?? 'Неизвестная ошибка.';
                 yield $this->sendMessage(
@@ -123,25 +132,26 @@ class RouterWorkflow
                     continue;
                 }
 
-                yield $this->sendMessage("Выполняю действие: " . $toolName);
+                Workflow::async(function () use ($toolName, $toolExecutor, $arguments, $toolCall) {
+                    yield $this->sendMessage("Выполняю действие: " . $toolName);
 
-                // Get short class name (basename) for activity lookup
-                $shortClassName = substr($toolExecutor, strrpos($toolExecutor, '\\') + 1);
+                    // Get short class name (basename) for activity lookup
+                    $shortClassName = substr($toolExecutor, strrpos($toolExecutor, '\\') + 1);
 
-                $toolExecutionResult = yield $this->executeTool(
-                    toolName: $shortClassName,
-                    arguments: $arguments,
-                );
+                    $toolExecutionResult = yield $this->executeTool(
+                        toolName: $shortClassName,
+                        arguments: $arguments,
+                    );
 
-                $resultString = is_string($toolExecutionResult) ? $toolExecutionResult : (is_null($toolExecutionResult) ? 'null' : var_export($toolExecutionResult, true));
-                yield $this->sendMessage("Действие выполнено. Результат: " . $resultString);
+                    $resultString = is_string($toolExecutionResult) ? $toolExecutionResult : (is_null($toolExecutionResult) ? 'null' : var_export($toolExecutionResult, true));
+                    yield $this->sendMessage("Действие выполнено. Результат: " . $resultString);
 
-                $this->history[] = new ToolMessage(
-                    content: $resultString,
-                    toolCallId: $toolCall->id,
-                );
+                    $this->history[] = new ToolMessage(
+                        content: $resultString,
+                        toolCallId: $toolCall->id,
+                    );
+                });
             }
-
         } while (true);
     }
 

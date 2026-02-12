@@ -46,10 +46,15 @@ class RouterActivity
         return $string;
     }
 
+    /**
+     * @param array<Update> $updates
+     * @param array $history
+     * @return ErrorResponse|CompletionResponse
+     */
     #[ActivityMethod]
-    public function processUpdate(Update $update, array $history): ErrorResponse|CompletionResponse
+    public function processUpdate(array $updates, array $history): ErrorResponse|CompletionResponse
     {
-        $res = $this->routerAgent->processUpdate($update, $history);
+        $res = $this->routerAgent->processUpdates($updates, $history);
         dump($res);
 
         return $res;
