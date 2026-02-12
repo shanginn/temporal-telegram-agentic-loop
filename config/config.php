@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Llm\Tools\Activities\FetchUrlSchema;
+use App\Llm\Tools\Activities\LoadSkillSchema;
+use App\Llm\Tools\Activities\SaveImageSchema;
 use App\Temporal\OpenaiDataConverter;
 use App\Temporal\TelegramDataConverter;
 use App\Telegram\Factory as TelegramFactory;
@@ -43,9 +46,17 @@ if (!isset($_ENV['TELEGRAM_BOT_TOKEN'])) {
     Dotenv\Dotenv::createImmutable(__DIR__ . '/../')->load();
 }
 
+// Create OpenAI DataConverter with registered tool classes
+$openaiDataConverter = new OpenaiDataConverter();
+$openaiDataConverter->registerTools(
+    FetchUrlSchema::class,
+    LoadSkillSchema::class,
+    SaveImageSchema::class,
+);
+
 // Create DataConverter with custom converters in priority order
 $dataConverter = new DataConverter(
-    new OpenaiDataConverter(),     // Handles Shanginn\Openai\* types
+    $openaiDataConverter,          // Handles Shanginn\Openai\* types
     new TelegramDataConverter(
         factory: new TelegramFactory()
     ),                              // Handles Telegram types

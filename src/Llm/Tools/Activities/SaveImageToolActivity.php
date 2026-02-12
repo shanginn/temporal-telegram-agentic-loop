@@ -6,8 +6,9 @@ namespace App\Llm\Tools\Activities;
 
 use Phenogram\Framework\TelegramBot;
 use Temporal\Activity\ActivityInterface;
+use Temporal\Activity\LocalActivityInterface;
 
-#[ActivityInterface]
+#[ActivityInterface(prefix: 'SaveImageToolActivity.')]
 class SaveImageToolActivity
 {
     public function __construct(

@@ -12,7 +12,7 @@ use Temporal\Common\RetryOptions;
 use Temporal\Internal\Workflow\ActivityProxy;
 use Temporal\Workflow;
 
-#[LocalActivityInterface]
+#[LocalActivityInterface(prefix: 'LoadSkillToolActivity.')]
 class LoadSkillToolActivity
 {
     public function __construct(

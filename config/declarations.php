@@ -47,6 +47,16 @@ return [
             \App\Activity\TelegramActivity::class => fn () => new \App\Activity\TelegramActivity(
                 $telegramApi
             ),
+            \App\Llm\Tools\Activities\LoadSkillToolActivity::class => fn () => new \App\Llm\Tools\Activities\LoadSkillToolActivity(
+                skills: []
+            ),
+            \App\Llm\Tools\Activities\FetchUrlToolActivity::class => fn () => new \App\Llm\Tools\Activities\FetchUrlToolActivity(),
+            \App\Llm\Tools\Activities\SaveImageToolActivity::class => fn () => new \App\Llm\Tools\Activities\SaveImageToolActivity(
+                new \Phenogram\Framework\TelegramBot(
+                    token: $config->botToken,
+                    api: $telegramApi,
+                )
+            ),
         ],
     ],
 ];

@@ -6,7 +6,7 @@ namespace App\Llm\Tools\Activities;
 
 use Temporal\Activity\ActivityInterface;
 
-#[ActivityInterface]
+#[ActivityInterface(prefix: 'FetchUrlToolActivity.')]
 class FetchUrlToolActivity
 {
     public function execute(FetchUrlSchema $schema): ?string

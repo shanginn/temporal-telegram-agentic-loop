@@ -20,6 +20,8 @@ use Shanginn\Openai\ChatCompletion\Message\Assistant\UnknownFunctionCall;
 use Shanginn\Openai\ChatCompletion\Message\ToolMessage;
 use Shanginn\Openai\ChatCompletion\Message\UserMessage;
 use Temporal\Activity\ActivityOptions;
+use Temporal\Activity\ActivityOptionsInterface;
+use Temporal\Common\RetryOptions;
 use Temporal\DataConverter\Type;
 use Temporal\Internal\Workflow\ActivityProxy;
 use Temporal\Workflow;
@@ -38,7 +40,7 @@ class RouterWorkflow
     private array $updatesQueue = [];
     private ActivityProxy|LlmActivity $llmService;
     /**
-     * @var array|\class-string[]
+     * @var \class-string[]
      */
     private array $tools;
 
@@ -74,8 +76,9 @@ class RouterWorkflow
             /** @var ErrorResponse|CompletionResponse $res */
             $res = yield $this->service->processUpdate($update, $this->history);
             if ($res instanceof ErrorResponse) {
+                $errorMessage = $res->message ?? 'Неизвестная ошибка.';
                 yield $this->sendMessage(
-                    "Произошла ошибка при обработке вашего запроса: " . $res->message ?? 'Неизвестная ошибка.',
+                    "Произошла ошибка при обработке вашего запроса: " . $errorMessage,
                 );
                 continue;
             }
@@ -122,15 +125,19 @@ class RouterWorkflow
 
                 yield $this->sendMessage("Выполняю действие: " . $toolName);
 
+                // Get short class name (basename) for activity lookup
+                $shortClassName = substr($toolExecutor, strrpos($toolExecutor, '\\') + 1);
+
                 $toolExecutionResult = yield $this->executeTool(
-                    toolName: $toolExecutor,
-                    parameters: $arguments,
+                    toolName: $shortClassName,
+                    arguments: $arguments,
                 );
 
-                yield $this->sendMessage("Действие выполнено. Результат: " . $toolExecutionResult);
+                $resultString = is_string($toolExecutionResult) ? $toolExecutionResult : (is_null($toolExecutionResult) ? 'null' : var_export($toolExecutionResult, true));
+                yield $this->sendMessage("Действие выполнено. Результат: " . $resultString);
 
                 $this->history[] = new ToolMessage(
-                    content: $toolExecutionResult,
+                    content: $resultString,
                     toolCallId: $toolCall->id,
                 );
             }
@@ -138,11 +145,16 @@ class RouterWorkflow
         } while (true);
     }
 
-    public function executeTool(string $toolName, array $parameters): Generator
+    public function executeTool(string $toolName, object $arguments): Generator
     {
         return yield Workflow::executeActivity(
             $toolName . '.execute',
-            $parameters,
+            [$arguments],
+            options: ActivityOptions::new()
+                ->withStartToCloseTimeout(CarbonInterval::minute())
+                ->withRetryOptions(
+                    RetryOptions::new()->withNonRetryableExceptions([])
+                )
         );
     }
 
