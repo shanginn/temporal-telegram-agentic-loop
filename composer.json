@@ -6,7 +6,7 @@
         "php": ">=8.4",
         "ext-pcntl": "*",
         "phenogram/framework": "*",
-        "shanginn/openai-sdk": "^2",
+        "shanginn/openai-sdk": "^2.0.0-beta",
         "spiral/roadrunner-cli": "^2.7",
         "symfony/serializer": "^7.4",
         "symfony/var-dumper": "^8.0",
@@ -22,13 +22,8 @@
         "optimize-autoloader": true,
         "sort-packages": true
     },
-    "repositories": [
-        {
-            "type": "path",
-            "url": "/Users/shanginn/Projects/openai-sdk-php"
-        }
-    ],
     "require-dev": {
-        "buggregator/trap": "^1.15"
+        "buggregator/trap": "^1.15",
+        "testo/testo": "^0.7.1"
     }
 }

@@ -41,7 +41,7 @@ class RouterWorkflow
      */
     private $service;
 
-    private array $updatesQueue = [];
+    private MessageQueue $updatesQueue;
     private ActivityProxy|LlmActivity $llmService;
     /**
      * @var \class-string[]
@@ -65,6 +65,7 @@ class RouterWorkflow
 
         $this->telegramSerializer = new Serializer();
         $this->botActivity = TelegramActivity::getDefinition();
+        $this->updatesQueue = new MessageQueue();
     }
 
     #[WorkflowMethod]
@@ -74,10 +75,10 @@ class RouterWorkflow
         $this->input = $input;
 
         do {
-            yield Workflow::await(fn () => count($this->updatesQueue) > 0);
+            yield Workflow::await(fn () => $this->updatesQueue->has());
 
             $updates = [];
-            while ($update = $updates[] = array_shift($this->updatesQueue)) {
+            while ($update = $updates[] = $this->updatesQueue->shift()) {
                 assert($update instanceof Update);
             }
 
@@ -180,12 +181,12 @@ class RouterWorkflow
     #[Workflow\SignalMethod]
     public function addUpdate($update): void
     {
-        $this->updatesQueue[] = $update;
+        $this->updatesQueue->push($update);
     }
 
     #[Workflow\QueryMethod]
     public function getUpdatesQueue(): array
     {
-        return $this->updatesQueue;
+        return $this->updatesQueue->all();
     }
 }

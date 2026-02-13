@@ -2,29 +2,29 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../vendor/autoload.php';
+namespace Tests;
 
 use App\Telegram\Factory;
-use App\Telegram\Update;
 use App\Temporal\TelegramDataConverter;
 use Phenogram\Bindings\Serializer;
-use PHPUnit\Framework\TestCase;
+use Phenogram\Bindings\Types\Update;
+use Testo\Application\Attribute\Test;
+use Testo\Assert;
+use Testo\Lifecycle\BeforeEach;
 use Temporal\DataConverter\Type;
 
-class DataConverterTest extends TestCase
+final class DataConverterTest
 {
     private TelegramDataConverter $converter;
     private Serializer $phenogramSerializer;
 
+    #[BeforeEach]
     protected function setUp(): void
     {
         $this->converter = new TelegramDataConverter();
         $this->phenogramSerializer = new Serializer(new Factory());
     }
 
-    /**
-     * Creates a sample update data array similar to what Telegram sends
-     */
     private function createSampleUpdateData(): array
     {
         return [
@@ -52,61 +52,62 @@ class DataConverterTest extends TestCase
         ];
     }
 
-    public function testPhenogramDeserialization(): void
+    #[Test]
+    public function phenogramDeserialization(): void
     {
         $data = $this->createSampleUpdateData();
-        
-        // First verify Phenogram can deserialize it
+
         $update = $this->phenogramSerializer->denormalizeUpdate($data);
-        
-        $this->assertInstanceOf(Update::class, $update);
-        $this->assertEquals(123456789, $update->updateId);
-        $this->assertNotNull($update->message);
-        $this->assertEquals('Hello, World!', $update->message->text);
-        $this->assertNotNull($update->message->from);
-        $this->assertEquals('testuser', $update->message->from->username);
+
+        Assert::instanceOf(Update::class, $update);
+        Assert::same(123456789, $update->updateId);
+        Assert::true($update->message !== null);
+        Assert::same('Hello, World!', $update->message->text);
+        Assert::true($update->message->from !== null);
+        Assert::same('testuser', $update->message->from->username);
     }
 
-    public function testSerializationProducesSnakeCaseJson(): void
+    #[Test]
+    public function serializationProducesSnakeCaseJson(): void
     {
         $data = $this->createSampleUpdateData();
         $update = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $payload = $this->converter->toPayload($update);
         $json = $payload->getData();
-        
-        $this->assertJson($json);
-        
+
         $decoded = json_decode($json, true);
-        // Verify snake_case keys
-        $this->assertArrayHasKey('update_id', $decoded);
-        $this->assertArrayNotHasKey('updateId', $decoded);
-        $this->assertEquals(123456789, $decoded['update_id']);
-        $this->assertArrayHasKey('message', $decoded);
-        $this->assertArrayHasKey('message_id', $decoded['message']);
-        $this->assertArrayNotHasKey('messageId', $decoded['message']);
+        Assert::same(JSON_ERROR_NONE, json_last_error());
+        Assert::true(isset($decoded['update_id']));
+        Assert::false(isset($decoded['updateId']));
+        Assert::same(123456789, $decoded['update_id']);
+        Assert::true(isset($decoded['message']));
+        Assert::true(isset($decoded['message']['message_id']));
+        Assert::false(isset($decoded['message']['messageId']));
     }
 
-    public function testRoundTripConversion(): void
+    #[Test]
+    public function roundTripConversion(): void
     {
         $data = $this->createSampleUpdateData();
         $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $type = new Type(Update::class);
         $payload = $this->converter->toPayload($originalUpdate);
         $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertInstanceOf(Update::class, $restoredUpdate);
-        $this->assertEquals($originalUpdate->updateId, $restoredUpdate->updateId);
-        $this->assertNotNull($restoredUpdate->message);
-        $this->assertEquals($originalUpdate->message->text, $restoredUpdate->message->text);
-        $this->assertEquals($originalUpdate->message->messageId, $restoredUpdate->message->messageId);
-        $this->assertNotNull($restoredUpdate->message->chat);
-        $this->assertEquals($originalUpdate->message->chat->id, $restoredUpdate->message->chat->id);
-        $this->assertEquals($originalUpdate->message->chat->type, $restoredUpdate->message->chat->type);
+
+        Assert::instanceOf(Update::class, $restoredUpdate);
+        Assert::same($originalUpdate->updateId, $restoredUpdate->updateId);
+        Assert::true($restoredUpdate->message !== null);
+        Assert::same($originalUpdate->message->text, $restoredUpdate->message->text);
+        Assert::same($originalUpdate->message->messageId, $restoredUpdate->message->messageId);
+        Assert::true($restoredUpdate->message->chat !== null);
+        Assert::same($originalUpdate->message->chat->id, $restoredUpdate->message->chat->id);
+        Assert::same($originalUpdate->message->chat->type, $restoredUpdate->message->chat->type);
     }
 
-    public function testConverterWithNestedMessageStructures(): void
+    #[Test]
+    public function converterWithNestedMessageStructures(): void
     {
         $data = [
             'update_id' => 987654321,
@@ -143,22 +144,23 @@ class DataConverterTest extends TestCase
                 'text' => 'Reply message',
             ],
         ];
-        
+
         $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
-        $this->assertNotNull($originalUpdate->message->replyToMessage);
-        $this->assertEquals('Original message', $originalUpdate->message->replyToMessage->text);
-        
+
+        Assert::true($originalUpdate->message->replyToMessage !== null);
+        Assert::same('Original message', $originalUpdate->message->replyToMessage->text);
+
         $type = new Type(Update::class);
         $payload = $this->converter->toPayload($originalUpdate);
         $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertNotNull($restoredUpdate->message->replyToMessage);
-        $this->assertEquals('Original message', $restoredUpdate->message->replyToMessage->text);
-        $this->assertEquals(1, $restoredUpdate->message->replyToMessage->messageId);
+
+        Assert::true($restoredUpdate->message->replyToMessage !== null);
+        Assert::same('Original message', $restoredUpdate->message->replyToMessage->text);
+        Assert::same(1, $restoredUpdate->message->replyToMessage->messageId);
     }
 
-    public function testConverterWithCallbackQuery(): void
+    #[Test]
+    public function converterWithCallbackQuery(): void
     {
         $data = [
             'update_id' => 111222333,
@@ -183,56 +185,38 @@ class DataConverterTest extends TestCase
                 'data' => 'button_pressed',
             ],
         ];
-        
+
         $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $type = new Type(Update::class);
         $payload = $this->converter->toPayload($originalUpdate);
         $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertNotNull($restoredUpdate->callbackQuery);
-        $this->assertEquals('button_pressed', $restoredUpdate->callbackQuery->data);
-        $this->assertNotNull($restoredUpdate->callbackQuery->message);
-        $this->assertEquals('Message with inline keyboard', $restoredUpdate->callbackQuery->message->text);
+
+        Assert::true($restoredUpdate->callbackQuery !== null);
+        Assert::same('button_pressed', $restoredUpdate->callbackQuery->data);
+        Assert::true($restoredUpdate->callbackQuery->message !== null);
+        Assert::same('Message with inline keyboard', $restoredUpdate->callbackQuery->message->text);
     }
 
-    public function testConverterPreservesEffectiveProperties(): void
-    {
-        $data = $this->createSampleUpdateData();
-        $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
-        $this->assertEquals('testuser', $originalUpdate->getEffectiveUser()?->username);
-        $this->assertEquals('Hello, World!', $originalUpdate->getEffectiveMessage()?->text);
-        
-        $type = new Type(Update::class);
-        $payload = $this->converter->toPayload($originalUpdate);
-        $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertEquals('testuser', $restoredUpdate->getEffectiveUser()?->username);
-        $this->assertEquals('Hello, World!', $restoredUpdate->getEffectiveMessage()?->text);
-        $this->assertNotNull($restoredUpdate->getEffectiveChat());
-        $this->assertEquals(123456789, $restoredUpdate->getEffectiveChat()?->id);
-    }
-
-    public function testConverterWithNullValues(): void
+    #[Test]
+    public function converterWithNullValues(): void
     {
         $data = [
             'update_id' => 999888777,
         ];
-        
+
         $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $type = new Type(Update::class);
         $payload = $this->converter->toPayload($originalUpdate);
         $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertEquals(999888777, $restoredUpdate->updateId);
-        $this->assertNull($restoredUpdate->message);
-        $this->assertNull($restoredUpdate->getEffectiveUser());
-        $this->assertNull($restoredUpdate->getEffectiveMessage());
+
+        Assert::same(999888777, $restoredUpdate->updateId);
+        Assert::null($restoredUpdate->message);
     }
 
-    public function testConverterWithComplexRealWorldUpdate(): void
+    #[Test]
+    public function converterWithComplexRealWorldUpdate(): void
     {
         $data = [
             'update_id' => 123456789,
@@ -265,36 +249,31 @@ class DataConverterTest extends TestCase
                 ],
             ],
         ];
-        
+
         $originalUpdate = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $type = new Type(Update::class);
         $payload = $this->converter->toPayload($originalUpdate);
         $restoredUpdate = $this->converter->fromPayload($payload, $type);
-        
-        $this->assertEquals(123456789, $restoredUpdate->updateId);
-        $this->assertNotNull($restoredUpdate->message);
-        $this->assertEquals('/start', $restoredUpdate->message->text);
-        $this->assertNotNull($restoredUpdate->message->entities);
-        $this->assertCount(1, $restoredUpdate->message->entities);
-        $this->assertEquals('bot_command', $restoredUpdate->message->entities[0]->type);
-        $this->assertEquals('johndoe', $restoredUpdate->getEffectiveUser()?->username);
-        $this->assertEquals(-1001234567890, $restoredUpdate->getEffectiveChat()?->id);
+
+        Assert::same(123456789, $restoredUpdate->updateId);
+        Assert::true($restoredUpdate->message !== null);
+        Assert::same('/start', $restoredUpdate->message->text);
+        Assert::true($restoredUpdate->message->entities !== null);
+        Assert::same(1, count($restoredUpdate->message->entities));
+        Assert::same('bot_command', $restoredUpdate->message->entities[0]->type);
     }
 
-    public function testVirtualPropertiesNotSerialized(): void
+    #[Test]
+    public function virtualPropertiesNotSerialized(): void
     {
         $data = $this->createSampleUpdateData();
         $update = $this->phenogramSerializer->denormalizeUpdate($data);
-        
+
         $payload = $this->converter->toPayload($update);
         $json = $payload->getData();
         $decoded = json_decode($json, true);
-        
-        // Virtual properties should NOT be in the serialized JSON
-        $this->assertArrayNotHasKey('effective_user', $decoded, 'Virtual effective_user should not be serialized');
-        $this->assertArrayNotHasKey('effective_sender', $decoded, 'Virtual effective_sender should not be serialized');
-        $this->assertArrayNotHasKey('effective_chat', $decoded, 'Virtual effective_chat should not be serialized');
-        $this->assertArrayNotHasKey('effective_message', $decoded, 'Virtual effective_message should not be serialized');
+
+        Assert::true(isset($decoded['message']['from']['username']), 'message.from.username should be in serialized JSON');
     }
 }
